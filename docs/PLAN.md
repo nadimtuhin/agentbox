@@ -212,6 +212,11 @@ AgentBox ships a small web dashboard with a login system from phase 1:
   repo is cloning, whether the Claude (or other agent) session is
   running, progress and streaming logs, elapsed time and estimated cost,
   and result links (branch, PR, artifacts) when done.
+- **Hardware visibility**: what is actually running on the machine right
+  now — the live list of boxes/tasks, per-box CPU / memory / disk usage,
+  host metrics (total CPU, memory, disk, load), and streaming logs per
+  box. The owner should never need to SSH in just to answer "what is my
+  VM doing?".
 - **Notifications**: optional webhook / push on task completion or
   failure, so the owner does not have to keep the dashboard open.
 
@@ -243,7 +248,29 @@ the same task records.
   VM id, cost, and what was pushed. Logs outlive the VM.
 - **Cost attacks**: TTLs, concurrency caps, daily spend cap, orphan GC.
 
-## 10. Roadmap
+## 10. Prior art (summary)
+
+Full survey in [PRIOR-ART.md](PRIOR-ART.md). Short version: the sandbox
+layer is crowded and mostly Apache-2.0 — E2B (Firecracker microVMs, heavy
+distributed self-host), Kubernetes agent-sandbox (needs a cluster),
+microsandbox (embeddable libkrun microVM library), OpenHands (MIT, a full
+agent platform), Coder (AGPL-3.0 workspaces), AIO Sandbox (browser +
+terminal + editor in one Docker container), OpenSandbox (Alibaba,
+Docker→K8s sandbox API), CubeSandbox (Tencent, E2B-compatible microVMs),
+Anthropic's Sandbox Runtime (OS-level wrapper), Docker Sandboxes
+(proprietary, laptop-first), and Daytona (open-source repo archived —
+do not build on it). The name "AgentBox" also already exists
+(madarco/agentbox, a laptop CLI for agent Docker boxes) — a collision to
+resolve before any public launch.
+
+Reuse, don't reinvent: Docker as the phase-1 engine, microsandbox as the
+stronger-isolation candidate, AIO Sandbox's image ideas for the browser
+phase. Build ourselves: the combination none of them has —
+Box-by-Simular-compatible MCP API + self-hosted single VM + SSH-key
+push/repo clone + Claude token vault auto-login + phone dashboard with
+login. That combination is AgentBox's niche.
+
+## 11. Roadmap
 
 - **Phase 0 (now)** — this plan, API spec, repo.
 - **Phase 1 (MVP, self-hosted single-node)** — one control service +
@@ -264,7 +291,7 @@ the same task records.
   fast bootstrap, per-org concurrency and budgets, and — only if it
   grows — a hosted multi-tenant version.
 
-## 11. Open questions
+## 12. Open questions
 
 - Control service language/runtime (Go for a single static binary?
   TypeScript for MCP ecosystem speed?).

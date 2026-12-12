@@ -68,6 +68,8 @@ the tool spec in [docs/API.md](docs/API.md).
 - [docs/PLAN.md](docs/PLAN.md) — goals, architecture, provider drivers,
   lifecycle, security, roadmap.
 - [docs/API.md](docs/API.md) — the MCP tool surface and CLI spec.
+- [docs/PRIOR-ART.md](docs/PRIOR-ART.md) — survey of existing open-source
+  agent sandboxes: what to reuse, what to build, and the name collision.
 
 ## License
 
