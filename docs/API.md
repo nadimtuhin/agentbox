@@ -10,25 +10,33 @@ is ephemeral, created for a task and destroyed after it.
 - One remote MCP server, name `agentbox`, streamable HTTP transport
   (JSON-RPC, SSE streaming for long calls), same shape as
   `https://mcp.box.simular.ai/mcp`. Self-hosted endpoint; the operator
-  runs the control plane.
+  runs the control service on their own VM.
 - A local stdio adapter for clients that only speak stdio, installed by
   the CLI (see below).
 
 ## Auth
 
-- **OAuth 2.0** sign-in on first connect (MCP authorization): the client
-  opens a browser page; the operator approves which orgs/repos the client
-  may submit tasks for, and for how long. Revocable per client.
-- **Personal key** for clients that can only send a fixed header: a
-  `ab_...` bearer token (theirs is `cb_...`), created in the control
-  plane UI, scoped per org, revocable.
-- Secrets for tasks are separate from client auth: see the secrets broker
-  in [PLAN.md](PLAN.md#6-secrets). Agents see stand-ins, never real keys.
+- **Dashboard login**: GitHub OAuth. The owner logs in from any browser
+  (phone included) to watch tasks live; the same GitHub grant can cover
+  repo access for cloning. Single owner in phase 1 — the login keeps the
+  dashboard and API private, it does not manage tenants.
+- **OAuth 2.0** sign-in on first MCP connect (MCP authorization): the
+  client opens a browser page; the owner approves which orgs/repos the
+  client may submit tasks for, and for how long. Revocable per client.
+- **Personal key** for API / CLI / MCP clients that can only send a fixed
+  header: a `ab_...` bearer token (theirs is `cb_...`), created in the
+  dashboard, scoped per org, revocable.
+- Secrets for tasks are separate from client auth: SSH keys and agent
+  login tokens live in the vault (see
+  [PLAN.md](PLAN.md#6-secrets-vault-ssh-keys-and-agent-logins)). Agents
+  see stand-ins, never real keys.
 
 ## Concepts
 
-- **Task** — one unit of work: repo + org, instruction or command, agent
-  choice, TTL, VM size, provider policy. Submitted via MCP tools or CLI.
+- **Task** — one unit of work: repo + org and branch to clone, agent +
+  prompt/session to run (or a plain command), TTL, box size, provider
+  policy, and a result target (task branch, PR, artifacts, hand-over
+  note). Submitted via MCP tools, CLI, or dashboard.
 - **Box** — the ephemeral VM running a task. At most one box per task.
   Tools that need a machine act on the current session's box, provisioning
   one on first use (implicit task) if none exists.
@@ -96,10 +104,31 @@ are new, kept minimal:
 
 | Tool | Purpose | Input sketch |
 |---|---|---|
-| `task_submit` | Submit a coding task | `{repo, org, instruction, agent?, ttl_s?, size?, provider?}` → `{task_id}` |
+| `task_submit` | Submit a coding task | `{repo, org, branch?, instruction, agent?, ttl_s?, size?, provider?, result?: {push_branch?, open_pr?, artifacts?}}` → `{task_id}` |
 | `task_status` | Poll a task | `{task_id}` → `{state, box?, cost_estimate}` |
-| `task_result` | Collect outcome | `{task_id}` → `{branch?, pr_url?, output, handover}` |
+| `task_result` | Collect outcome | `{task_id}` → `{branch?, pr_url?, artifacts?, output, handover}` |
 | `task_cancel` | Cancel + destroy | `{task_id}` |
+
+## Dashboard and HTTP API
+
+The dashboard is a small mobile-friendly web UI over the same task
+records, behind the GitHub OAuth login. Sketch of its endpoints (all
+require the login session or an `ab_...` key):
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /` | Dashboard: live tasks (cloning / agent running / done), logs, elapsed time, estimated cost, result links |
+| `GET /auth/github` → `GET /auth/callback` | GitHub OAuth login |
+| `GET /api/tasks` | List tasks with state (same records as `task_status`) |
+| `POST /api/tasks` | Submit a task (same payload as `task_submit`) |
+| `GET /api/tasks/:id/logs` | Streaming log tail (SSE) |
+| `POST /api/tasks/:id/cancel` | Cancel + destroy |
+| `PUT /api/vault/ssh-keys/:org` | Push/replace the SSH key for an org |
+| `PUT /api/vault/agent-tokens/:agent` | Save an agent login token (e.g. Claude Code setup-token) |
+| `POST /api/keys` | Create a personal `ab_...` key |
+
+Optional completion notifications: a webhook URL (or push) fired on task
+done/failed, configured in the dashboard.
 
 ## CLI
 
@@ -108,11 +137,13 @@ Mirrors `npx @simular-ai/box`:
 ```
 npx agentbox connect    # detect Claude Code/Codex/Cursor/OpenCode/Hermes/
                       # OpenClaw/VS Code, install the MCP server into each
-npx agentbox doctor     # check setup in each client + control plane reachability
+npx agentbox doctor     # check setup in each client + control service reachability
 npx agentbox remove     # undo connect
-npx agentbox run --repo <org/repo> --agent claude-code "<instruction>"
+npx agentbox run --repo <org/repo> --branch <branch> --agent claude-code "<instruction>"
 npx agentbox ls         # live boxes and recent tasks with cost
 npx agentbox logs <task_id>
+npx agentbox key push --org <org> ~/.ssh/id_ed25519   # SSH key into the vault
+npx agentbox token set claude-code                    # save Claude login token once
 ```
 
 `connect` flags mirror theirs (`--client <ids>`, `--auth key` for clients

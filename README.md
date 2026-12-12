@@ -33,16 +33,25 @@ coding-agent task.
 
 ## How it works (planned)
 
-1. A task arrives over MCP or the CLI: "run the tests on repo X", "offload
-   this Claude Code task", "fix issue #123 and open a PR".
-2. The orchestrator (a small Kubernetes-like control plane) picks a provider
-   — TierHive, DigitalOcean, Vultr, … — and creates a fresh VM.
-3. The VM bootstraps: agent CLIs installed, the one repo the task needs
-   cloned with a least-privilege token for that org, secrets injected as
-   stand-ins the AI never sees.
-4. The agent runs. You can watch it live and take over.
-5. Results are pushed back (commits, a branch, a PR, test output), the VM
-   is destroyed, and the meter stops.
+AgentBox is **self-hosted first**: you run one small control service plus
+Docker on your own VM. No management system, no tenants — it serves you.
+Ephemeral cloud VMs per task come later, behind the same API.
+
+1. A task arrives over MCP, the CLI, or the dashboard: "run the tests on
+   repo X", "offload this Claude Code task", "fix issue #123 and open a
+   PR". A task names the repo and branch to clone, the agent and prompt to
+   run, and where results go.
+2. A fresh Docker sandbox container starts on your VM (later: optionally a
+   fresh cloud VM — TierHive, DigitalOcean, Vultr, …).
+3. Your SSH key for that org and your saved Claude Code login token are
+   injected from the secrets vault, the repo clones, and the agent starts
+   already logged in. You push your SSH key and save your Claude token
+   once; no per-run login. Secrets reach commands as stand-ins the AI
+   never sees.
+4. The agent runs. From your phone, you log in to the dashboard (GitHub
+   OAuth) and watch it live: cloning, running, logs, cost, result links.
+5. Results are pushed back (commits, a branch, a PR, test output), the
+   container is destroyed, and the injected keys die with it.
 
 ## Compatibility
 
