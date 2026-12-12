@@ -1,7 +1,7 @@
-# Baksho
+# AgentBox
 
-**Baksho** (বাক্স, Bengali for "box") is a stateless, Lambda-like computer for
-coding agents. You send a task; Baksho spins up a fresh cloud VM, clones the
+**AgentBox** is a stateless, Lambda-like computer for
+coding agents. You send a task; AgentBox spins up a fresh cloud VM, clones the
 repo the task needs, runs the agent (Claude Code, Codex, a test suite, …)
 inside it, pushes the results back, and destroys the VM. Nothing is kept
 between tasks. Your laptop can be off.
@@ -18,9 +18,9 @@ logins kept between tasks, driven over one remote MCP server. That is the
 right shape when the agent needs a signed-in browser and a desktop that
 remembers.
 
-Baksho is the other shape, for coding work:
+AgentBox is the other shape, for coding work:
 
-| | Persistent box | Baksho |
+| | Persistent box | AgentBox |
 |---|---|---|
 | Machine | One long-lived desktop | Fresh VM per task |
 | State | Files, logins, shell kept | None — clone in, push out, destroy |
@@ -46,7 +46,7 @@ coding-agent task.
 
 ## Compatibility
 
-Baksho deliberately mirrors the Box by Simular API surface — same MCP tool
+AgentBox deliberately mirrors the Box by Simular API surface — same MCP tool
 names, same CLI verbs (`connect` / `doctor` / `remove`), same auth shapes
 (OAuth or a personal key) — so existing agent setups and habits carry over
 without rethinking. The differences are lifecycle semantics: there is no

@@ -1,4 +1,4 @@
-# Baksho — plan
+# AgentBox — plan
 
 Status: planning. Nothing built yet. This document is the design we will
 build against, in phases. It will be updated as decisions land.
@@ -22,7 +22,7 @@ it actually takes.
 Non-goals:
 
 - A persistent desktop with kept browser logins (that is Box by Simular's
-  shape; Baksho is compatible with its API, not a clone of its product).
+  shape; AgentBox is compatible with its API, not a clone of its product).
 - General-purpose serverless functions (Lambda already exists).
 - Multi-tenant SaaS on day one. Single operator first; the design should
   not preclude tenants later.
@@ -71,7 +71,7 @@ on any always-on tiny VM. Everything expensive is ephemeral.
 1. **Create** — fresh VM from a stock image (Ubuntu LTS), sized to the task.
 2. **Bootstrap** — cloud-init / first-boot script: install agent CLIs
    (Claude Code, Codex, …), git, language toolchains the task declares,
-   and the Baksho worker agent. Target: ready in tens of seconds; a
+   and the AgentBox worker agent. Target: ready in tens of seconds; a
    pre-baked snapshot per provider is a later optimization.
 3. **Clone** — exactly one repo (the task's), with a least-privilege token
    scoped to that org/repo, injected at clone time and never written to
@@ -89,6 +89,17 @@ Guardrails: hard TTL per task, max concurrent VMs, max spend per day,
 provider balance checks before provisioning, and an alert if any VM lives
 past its TTL.
 
+**Docker sandbox:** yes — inside each ephemeral VM, the task itself runs
+in a Docker sandbox container, one container per task, destroyed with the
+VM. The container is the execution engine: it pins the toolchain and agent
+CLIs to a known image, keeps the task's filesystem and processes isolated
+from the VM host, and makes bootstrap a `docker pull` instead of a long
+install script. The VM around it provides the hard boundary (fresh kernel,
+fresh disk, provider-level destroy) that a container alone cannot. If
+tasks ever run untrusted code, the container can be swapped for a microVM
+(Firecracker-style) as a later hardening option without changing the API
+or the lifecycle above.
+
 ## 4. Providers
 
 | Provider | Billing | Fit |
@@ -105,12 +116,12 @@ and balance across them.
 
 ## 5. MCP compatibility
 
-Baksho mirrors the Box by Simular tool surface so agents and users do not
+AgentBox mirrors the Box by Simular tool surface so agents and users do not
 relearn anything. Same names wherever the semantics survive; lifecycle
 tools are reinterpreted for ephemeral boxes (full spec in
 [API.md](API.md)).
 
-| Box by Simular tool | Baksho | Notes |
+| Box by Simular tool | AgentBox | Notes |
 |---|---|---|
 | `shell` | `shell` | Runs in the task VM; a shell call with no live task provisions one |
 | `read_file` / `write_file` / `edit_file` / `list_dir` | same | Paths are inside the task VM's workspace |
@@ -127,11 +138,11 @@ Transport and auth also mirror theirs: one remote MCP server over
 streamable HTTP, OAuth sign-in, or a personal key for clients that can only
 send a fixed header. CLI verbs mirror theirs too: `connect` (auto-detect
 Claude Code / Codex / Cursor / OpenCode / Hermes / OpenClaw / VS Code and
-install), `doctor`, `remove` — plus Baksho-specific `run` for submitting a
+install), `doctor`, `remove` — plus AgentBox-specific `run` for submitting a
 task directly.
 
 Offload workflow, same as theirs: move a coding task from your machine
-into a box, bring commits and a hand-over note back. In Baksho the box is
+into a box, bring commits and a hand-over note back. In AgentBox the box is
 created for the offload and destroyed after the hand-back.
 
 ## 6. Secrets
@@ -140,7 +151,7 @@ Same stand-in pattern as Box by Simular's secrets page:
 
 - Real keys live in the control plane's secrets store, never in the repo,
   never in the task payload.
-- The agent sees placeholders (e.g. `$BAKSHO_SECRET_GITHUB_TOKEN_KRADLE`).
+- The agent sees placeholders (e.g. `$AGENTBOX_SECRET_GITHUB_TOKEN_KRADLE`).
 - At command execution time inside the VM, the worker substitutes real
   values for the subprocess environment only.
 - Per-org GitHub tokens, least privilege: a Kradle task never receives a

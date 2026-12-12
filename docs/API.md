@@ -1,13 +1,13 @@
-# Baksho — API spec
+# AgentBox — API spec
 
 Status: draft spec, nothing implemented yet. The surface deliberately
 mirrors Box by Simular's MCP server so existing clients, prompts, and
-habits carry over. Differences are lifecycle semantics only: a Baksho box
+habits carry over. Differences are lifecycle semantics only: an AgentBox box
 is ephemeral, created for a task and destroyed after it.
 
 ## Server
 
-- One remote MCP server, name `baksho`, streamable HTTP transport
+- One remote MCP server, name `agentbox`, streamable HTTP transport
   (JSON-RPC, SSE streaming for long calls), same shape as
   `https://mcp.box.simular.ai/mcp`. Self-hosted endpoint; the operator
   runs the control plane.
@@ -20,7 +20,7 @@ is ephemeral, created for a task and destroyed after it.
   opens a browser page; the operator approves which orgs/repos the client
   may submit tasks for, and for how long. Revocable per client.
 - **Personal key** for clients that can only send a fixed header: a
-  `bk_...` bearer token (theirs is `cb_...`), created in the control
+  `ab_...` bearer token (theirs is `cb_...`), created in the control
   plane UI, scoped per org, revocable.
 - Secrets for tasks are separate from client auth: see the secrets broker
   in [PLAN.md](PLAN.md#6-secrets). Agents see stand-ins, never real keys.
@@ -81,7 +81,7 @@ Headless Chrome inside the box; no logins persist between tasks.
 
 Same names as Box by Simular, ephemeral semantics:
 
-| Tool | Baksho semantics |
+| Tool | AgentBox semantics |
 |---|---|
 | `box_status` | Current box: task, provider, VM id, uptime, TTL remaining, estimated cost so far; or "no box" |
 | `box_list` | All live boxes (running tasks) for the operator |
@@ -89,7 +89,7 @@ Same names as Box by Simular, ephemeral semantics:
 | `box_hibernate` | Finish early: collect results, push, destroy the VM |
 | `box_save` | Push workspace state to the task branch and destroy (there is no snapshot to resume; resume = new box + clone the branch) |
 
-### Task submission (Baksho addition)
+### Task submission (AgentBox addition)
 
 Box by Simular has no task concept (the desktop is the state), so these
 are new, kept minimal:
@@ -106,13 +106,13 @@ are new, kept minimal:
 Mirrors `npx @simular-ai/box`:
 
 ```
-npx baksho connect    # detect Claude Code/Codex/Cursor/OpenCode/Hermes/
+npx agentbox connect    # detect Claude Code/Codex/Cursor/OpenCode/Hermes/
                       # OpenClaw/VS Code, install the MCP server into each
-npx baksho doctor     # check setup in each client + control plane reachability
-npx baksho remove     # undo connect
-npx baksho run --repo <org/repo> --agent claude-code "<instruction>"
-npx baksho ls         # live boxes and recent tasks with cost
-npx baksho logs <task_id>
+npx agentbox doctor     # check setup in each client + control plane reachability
+npx agentbox remove     # undo connect
+npx agentbox run --repo <org/repo> --agent claude-code "<instruction>"
+npx agentbox ls         # live boxes and recent tasks with cost
+npx agentbox logs <task_id>
 ```
 
 `connect` flags mirror theirs (`--client <ids>`, `--auth key` for clients
@@ -122,7 +122,7 @@ that need a personal key instead of OAuth).
 
 Same as Box by Simular's offload: from a local coding agent, move the
 current task into a box; the box clones the repo at the current branch,
-continues the work, pushes commits, and returns a hand-over note. Baksho
+continues the work, pushes commits, and returns a hand-over note. AgentBox
 difference: the box is created for the offload and destroyed after the
 hand-back; continuing later means a new box cloning the pushed branch.
 
